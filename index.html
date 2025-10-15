@@ -1,0 +1,463 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Interativo: Função Renal</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- Reset Básico e Variáveis --- */
+        :root {
+            --primary-color: #007bff;
+            --primary-hover: #0056b3;
+            --success-color: #28a745;
+            --success-bg: #e9f6ec;
+            --danger-color: #dc3545;
+            --danger-bg: #fde9e7;
+            --light-gray: #f8f9fa;
+            --medium-gray: #e9ecef;
+            --dark-gray: #343a40;
+            --text-color: #495057;
+            --white: #ffffff;
+            --shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* --- Estilos Globais --- */
+        body {
+            font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--light-gray);
+            color: var(--dark-gray);
+            display: grid;
+            place-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* --- Container Principal do Quiz --- */
+        #quiz-container {
+            background-color: var(--white);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            width: 100%;
+            max-width: 700px;
+            padding: 2rem;
+            overflow: hidden;
+        }
+
+        /* --- Cabeçalho --- */
+        #header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            font-size: 1.75rem;
+            margin-bottom: 1rem;
+        }
+
+        #progress-container {
+            width: 100%;
+            background-color: var(--medium-gray);
+            border-radius: 8px;
+            height: 10px;
+            margin: 1rem 0;
+        }
+
+        #progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #007bff, #00c6ff);
+            border-radius: 8px;
+            transition: width 0.4s ease-in-out;
+        }
+
+        #question-counter {
+            font-size: 0.9rem;
+            color: var(--text-color);
+        }
+
+        /* --- Área da Questão e Opções --- */
+        #question-area {
+            text-align: center;
+        }
+
+        #question {
+            font-size: 1.25rem;
+            line-height: 1.6;
+            margin-bottom: 2rem;
+            min-height: 80px; /* Evita que o layout "pule" */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #options {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            flex-wrap: wrap; /* Permite que os botões quebrem a linha em telas menores */
+            margin-bottom: 1.5rem;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--white);
+            flex-grow: 1; /* Faz os botões crescerem */
+            max-width: 200px;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .true-btn { background-color: var(--success-color); }
+        .false-btn { background-color: var(--danger-color); }
+
+        /* --- Feedback e Justificativa --- */
+        #feedback {
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            transition: opacity 0.3s ease;
+        }
+
+        #feedback.correct {
+            background-color: var(--success-bg);
+            color: var(--success-color);
+        }
+
+        #feedback.incorrect {
+            background-color: var(--danger-bg);
+            color: var(--danger-color);
+        }
+
+        #feedback-text {
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        #rationale {
+            font-size: 0.95rem;
+            margin-top: 8px;
+            color: var(--text-color);
+            line-height: 1.5;
+        }
+
+        /* --- Botão "Próxima Questão" e "Recomeçar" --- */
+        #next-btn, #restart-btn {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 1.5rem;
+            transition: background-color 0.2s;
+        }
+
+        #next-btn:hover, #restart-btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        /* --- Tela Final de Pontuação --- */
+        #score-container {
+            text-align: center;
+        }
+
+        #score-container h2 {
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+        }
+
+        #final-score {
+            font-size: 3rem;
+            font-weight: 700;
+            color: var(--dark-gray);
+            margin: 1rem 0 2rem;
+        }
+
+        /* --- Utilitários --- */
+        .hidden {
+            display: none;
+        }
+
+        /* --- Responsividade --- */
+        @media (max-width: 480px) {
+            body {
+                padding: 10px;
+            }
+            #quiz-container {
+                padding: 1rem;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+            }
+
+            #question {
+                font-size: 1.1rem;
+            }
+
+            #options {
+                flex-direction: column; /* Empilha os botões verticalmente */
+            }
+
+            .btn {
+                width: 100%;
+                max-width: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <main id="quiz-container">
+        <header id="header">
+            <h1>Quiz: Função Renal e Urinálise</h1>
+            <div id="progress-container">
+                <div id="progress-bar"></div>
+            </div>
+            <p id="question-counter">Questão 1 de 80</p>
+        </header>
+
+        <section id="question-area">
+            <p id="question">Carregando pergunta...</p>
+            <div id="options">
+                <button data-answer="true" class="btn true-btn">Verdadeiro</button>
+                <button data-answer="false" class="btn false-btn">Falso</button>
+            </div>
+            <div id="feedback" class="hidden">
+                <p id="feedback-text"></p>
+                <p id="rationale"></p>
+            </div>
+            <button id="next-btn" class="hidden">Próxima Questão</button>
+        </section>
+
+        <section id="score-container" class="hidden">
+            <h2>Quiz Finalizado!</h2>
+            <p>Sua pontuação final é:</p>
+            <p id="final-score">0 / 80</p>
+            <button id="restart-btn">Recomeçar Quiz</button>
+        </section>
+    </main>
+
+    <script>
+        const questions = [
+            // As 80 questões, exatamente como fornecidas.
+            // Bloco 1
+            { question: "A ureia é considerada o melhor marcador para medir a Taxa de Filtração Glomerular (TFG), pois não sofre reabsorção tubular.", answer: false, rationale: "Falso. A ureia não é o melhor marcador, pois boa parte dela (40-70%) é reabsorvida nos túbulos, o que pode subestimar a TFG." },
+            { question: "A produção diária de creatinina é altamente variável, dependendo da dieta e do nível de atividade física do dia.", answer: false, rationale: "Falso. A produção de creatinina é relativamente constante, pois deriva do metabolismo muscular, que é estável." },
+            { question: "Uma creatinina sérica de 1,2 mg/dl é sempre considerada dentro da normalidade, independentemente do perfil do paciente.", answer: false, rationale: "Falso. Esse valor pode indicar disfunção renal em uma paciente idosa e magra, mesmo estando dentro da faixa de referência para um jovem musculoso." },
+            { question: "O Clearance de Creatinina (ClCr) é um exame que estima a Taxa de Filtração Glomerular (TFG) e é útil para diagnosticar estágios iniciais de lesão renal.", answer: true, rationale: "Verdadeiro. O ClCr mede o volume de plasma depurado de creatinina por minuto, fornecendo uma boa estimativa da TFG." },
+            { question: "A fórmula de Cockcroft-Gault para estimar a TFG leva em consideração a idade, o peso, o sexo e a creatinina sérica.", answer: true, rationale: "Verdadeiro. Esses são os parâmetros utilizados na fórmula de Cockcroft-Gault para calcular a depuração de creatinina." },
+            { question: "Microalbuminúria é definida como uma excreção de albumina na urina superior a 300 mg/dia.", answer: false, rationale: "Falso. A microalbuminúria corresponde à faixa de 30-300 mg/dia. Valores acima de 300 mg/dia são classificados como macroalbuminúria ou proteinúria." },
+            { question: "A Lesão Renal Aguda (LRA) de causa pré-renal ocorre devido a uma obstrução do sistema urinário, como um cálculo.", answer: false, rationale: "Falso. A LRA pré-renal é causada pela redução do fluxo sanguíneo para os rins (hipofluxo). A obstrução caracteriza a LRA pós-renal." },
+            { question: "Na fase inicial da Lesão Renal Aguda (LRA), é comum o paciente apresentar poliúria (aumento do volume urinário) como um mecanismo compensatório.", answer: true, rationale: "Verdadeiro. Inicialmente, os néfrons remanescentes tentam compensar a disfunção aumentando a TFG, o que leva à poliúria antes da evolução para oligúria/anúria." },
+            { question: "A Doença Renal Crônica (DRC) é caracterizada por uma perda de função renal por um período inferior a um mês.", answer: false, rationale: "Falso. O diagnóstico de DRC exige a perda de função renal e/ou albuminúria por um período igual ou superior a três meses." },
+            { question: "A anemia é uma complicação comum na Doença Renal Crônica (DRC), em parte devido à deficiência na produção de eritropoetina pelos rins.", answer: true, rationale: "Verdadeiro. Os rins são responsáveis pela produção de eritropoetina, hormônio que estimula a produção de glóbulos vermelhos. Na DRC, essa produção é prejudicada." },
+            // Bloco 2
+            { question: "A presença de espumúria (urina com espuma) pode ser um sinal de perda excessiva de proteínas na urina.", answer: true, rationale: "Verdadeiro. A proteinúria altera a tensão superficial da urina, causando a formação de espuma persistente." },
+            { question: "O néfron é a unidade funcional dos rins, sendo composto apenas pelo Corpúsculo de Malpighi.", answer: false, rationale: "Falso. O néfron é formado pelo Corpúsculo de Malpighi (glomérulo + cápsula de Bowman) e pelo sistema de túbulos renais." },
+            { question: "No túbulo contorcido proximal (TCP), ocorre principalmente a reabsorção de água, glicose e aminoácidos.", answer: true, rationale: "Verdadeiro. O TCP é o principal local de reabsorção de grande parte do filtrado glomerular, incluindo substâncias essenciais." },
+            { question: "A Aldosterona atua no túbulo coletor, promovendo a reabsorção de potássio (K+) e a eliminação de sódio (Na+).", answer: false, rationale: "Falso. A Aldosterona promove a reabsorção de sódio (Na+) e água, e a eliminação (secreção) de potássio (K+)." },
+            { question: "A creatinina é secretada ativamente pelos túbulos renais, e essa secreção diminui significativamente em casos de TFG reduzida.", answer: false, rationale: "Falso. Cerca de 25% da creatinina urinária vem da secreção tubular, e essa secreção aumenta, não diminui, quando a TFG cai, o que pode superestimar a função renal." },
+            { question: "A equação MDRD é considerada mais precisa para estimar a TFG em indivíduos com função renal normal do que em pacientes com DRC.", answer: false, rationale: "Falso. A equação MDRD tende a subestimar a TFG em indivíduos saudáveis e é mais precisa em pacientes com disfunção renal moderada ou grave." },
+            { question: "A equação CKD-EPI é recomendada atualmente por diretrizes como o KDIGO, pois apresenta melhor desempenho que a MDRD, especialmente em faixas de TFG mais altas.", answer: true, rationale: "Verdadeiro. A CKD-EPI é considerada mais acurada que a MDRD, principalmente para valores de TFG > 60 mL/min/1,73m²." },
+            { question: "A depuração de inulina é considerada o método 'padrão-ouro' para medir a TFG, sendo amplamente utilizada na prática clínica diária devido à sua simplicidade.", answer: false, rationale: "Falso. Embora seja o padrão-ouro, o método é invasivo, complexo e demorado, sendo seu uso limitado principalmente à pesquisa." },
+            { question: "As fitas reagentes para análise de urina são altamente específicas para detectar todas as proteínas, incluindo a proteína de Bence-Jones.", answer: false, rationale: "Falso. As fitas reagentes são específicas principalmente para a albumina e podem não detectar outras proteínas, gerando resultados falsamente negativos." },
+            { question: "A presença de hemácias dismórficas na urina, especialmente acantócitos, é um forte indicativo de hematúria de origem glomerular.", answer: true, rationale: "Verdadeiro. A passagem das hemácias pela membrana basal glomerular danificada causa deformações características (dismorfismo), indicando a origem do sangramento." },
+            // Bloco 3
+            { question: "A Cistatina C é um marcador da função renal cujos níveis séricos são muito influenciados pela massa muscular do indivíduo.", answer: false, rationale: "Falso. Uma das principais vantagens da Cistatina C sobre a creatinina é que sua produção é constante em todas as células nucleadas e não depende da massa muscular." },
+            { question: "NGAL (Lipocalina associada à gelatinase de neutrófilos) é um biomarcador que se eleva tardiamente na Lesão Renal Aguda, geralmente após a creatinina.", answer: false, rationale: "Falso. NGAL é um biomarcador precoce, podendo ser detectado na urina ou no plasma poucas horas após a isquemia renal, muito antes da elevação da creatinina." },
+            { question: "A síndrome urêmica, uma consequência da DRC avançada, manifesta-se exclusivamente com sintomas renais.", answer: false, rationale: "Falso. A síndrome urêmica é multissistêmica, afetando os sistemas cardiovascular, hematológico, gastrointestinal e neurológico devido ao acúmulo de toxinas." },
+            { question: "O hálito urêmico, um dos sinais da DRC, ocorre devido ao acúmulo de ureia no sangue, que é convertida em amônia na saliva.", answer: true, rationale: "Verdadeiro. O excesso de ureia leva à sua degradação em amônia pela urease salivar, causando um hálito com cheiro característico de amônia ou urina." },
+            { question: "A suplementação de creatina em indivíduos saudáveis, nas doses recomendadas, comprovadamente prejudica a função renal.", answer: false, rationale: "Falso. O material apresentado indica que não há evidências de que a suplementação de creatina prejudique a função renal em sujeitos saudáveis quando consumida na dosagem preconizada." },
+            { question: "A amônia, produzida pelo metabolismo de proteínas, é convertida em ureia no rim para ser eliminada.", answer: false, rationale: "Falso. A amônia, que é tóxica, é convertida em ureia no fígado, e então a ureia é eliminada pelos rins." },
+            { question: "Medicamentos como a cimetidina podem competir com a creatinina na secreção tubular, levando a um aumento da creatinina sérica mesmo sem disfunção renal.", answer: true, rationale: "Verdadeiro. Essa competição reduz a eliminação de creatinina, elevando seus níveis no sangue sem que haja uma queda real na Taxa de Filtração Glomerular." },
+            { question: "A perda da função renal só se manifesta clinicamente quando cerca de 10% a 20% da função já está comprometida.", answer: false, rationale: "Falso. A maior parte das doenças renais só se manifesta clinicamente quando mais de 50% a 75% da função renal está comprometida, por isso os biomarcadores são essenciais." },
+            { question: "A relação ureia:creatinina séricas normalmente é em torno de 30 e tende a diminuir em estados de desidratação.", answer: false, rationale: "Falso. A relação ureia:creatinina aumenta em estados de contração de volume (como desidratação), pois a reabsorção de ureia aumenta mais que a de creatinina." },
+            { question: "A reação de Jaffé, método comum para dosar creatinina, é altamente específica e não sofre interferência de outras substâncias.", answer: false, rationale: "Falso. O método de Jaffé é inespecífico e pode sofrer interferência de substâncias como cefalosporinas e corpos cetônicos, que superestimam o valor da creatinina." },
+            // Bloco 4
+            { question: "A padronização da calibração dos ensaios de creatinina com o método de referência (ID-MS) foi criada para aumentar a precisão das equações de estimativa da TFG.", answer: true, rationale: "Verdadeiro. A padronização reduz a variabilidade entre laboratórios e permite que fórmulas como MDRD e CKD-EPI sejam aplicadas de forma mais acurada." },
+            { question: "A proteinúria tubular é caracterizada pela perda de proteínas de alto peso molecular, como a albumina.", answer: false, rationale: "Falso. A proteinúria tubular é caracterizada pela perda de proteínas de baixo peso molecular, que são normalmente filtradas mas não são reabsorvidas pelos túbulos proximais danificados." },
+            { question: "O termo 'microalbuminúria' está sendo substituído por uma classificação de albuminúria em estágios, pois mesmo níveis baixos de albumina na urina têm valor prognóstico.", answer: true, rationale: "Verdadeiro. As diretrizes recentes, como a do KDIGO, recomendam focar na albuminúria como um marcador contínuo de risco, abandonando o termo 'microalbuminúria'." },
+            { question: "A presença de infecção urinária, febre ou atividade física intensa pode causar uma albuminúria transitória sem significado de lesão renal crônica.", answer: true, rationale: "Verdadeiro. Essas são condições que podem levar a um aumento temporário da excreção de albumina, sendo necessário confirmar o resultado em um momento posterior." },
+            { question: "KIM-1 (Molécula-1 de lesão renal) é um biomarcador específico para lesão do túbulo renal distal.", answer: false, rationale: "Falso. KIM-1 é uma glicoproteína cuja produção é regulada e aumenta no túbulo renal proximal durante uma Lesão Renal Aguda." },
+            { question: "A Interleucina-18 (IL-18) é uma citocina inflamatória que serve como marcador precoce de lesão tubular renal, mas sua especificidade pode ser limitada por outras condições inflamatórias no corpo.", answer: true, rationale: "Verdadeiro. A IL-18 é útil, mas como é secretada em outras situações (sepse, traumas), isso pode limitar sua especificidade como marcador de lesão exclusivamente renal." },
+            { question: "Os rins participam da ativação da Vitamina D, que é essencial para a manutenção da estrutura óssea.", answer: true, rationale: "Verdadeiro. A ativação da Vitamina D é uma das funções endócrinas do rim, crucial para a saúde dos ossos." },
+            { question: "A bexiga é o órgão responsável pela produção da urina.", answer: false, rationale: "Falso. A bexiga é responsável pelo armazenamento temporário da urina. A produção ocorre nos rins." },
+            { question: "No hipertireoidismo, os níveis de TSH estão tipicamente elevados para estimular a tireoide a produzir mais hormônios.", answer: false, rationale: "Falso. No hipertireoidismo primário, os níveis elevados de T3 e T4 inibem a produção de TSH pela hipófise, resultando em um TSH suprimido ou baixo." },
+            { question: "O diagnóstico de Diabetes Mellitus pode ser estabelecido por meio de exames como a glicemia de jejum, teste de tolerância à glicose e hemoglobina glicada.", answer: true, rationale: "Verdadeiro. Estes são os três principais testes laboratoriais utilizados para identificar a hiperglicemia e diagnosticar o Diabetes Mellitus." },
+            // Bloco 5
+            { question: "A creatinina sérica começa a se elevar logo no início da perda de função renal, sendo um marcador de alta sensibilidade para detectar disfunções leves.", answer: false, rationale: "Falso. A creatinina sérica só costuma ultrapassar o limite de normalidade após uma queda de aproximadamente 50% da TFG, sendo um marcador de baixa sensibilidade para fases iniciais." },
+            { question: "A coleta inadequada de urina de 24 horas pode levar a uma subestimação do valor da depuração de creatinina.", answer: true, rationale: "Verdadeiro. Se o paciente não coletar todo o volume de urina do período, o cálculo da depuração será falsamente baixo, subestimando a função renal." },
+            { question: "A urina normal, ao exame físico, deve ter um aspecto turvo e apresentar depósito.", answer: false, rationale: "Falso. A urina normal tem um aspecto límpido e não deve apresentar depósito. A turbidez pode indicar a presença de células, cristais ou bactérias." },
+            { question: "Um pH urinário de 5,0 está dentro da faixa de referência considerada normal.", answer: true, rationale: "Verdadeiro. A faixa de referência para o pH urinário, conforme o material, é de 4,5 a 7,5, sendo 5,0 um valor normal." },
+            { question: "A presença de nitrito positivo na análise química da urina é um forte indicativo de infecção urinária por bactérias que convertem nitrato em nitrito.", answer: true, rationale: "Verdadeiro. Muitas bactérias causadoras de infecção urinária possuem a enzima nitrato redutase, tornando o teste de nitrito um importante marcador." },
+            { question: "A hematúria extraglomerular é caracterizada por hemácias que mantêm sua forma normal (isomórficas), semelhante à do sangue.", answer: true, rationale: "Verdadeiro. Como não passam por uma barreira de filtração danificada, as hemácias de sangramentos no trato urinário inferior (não glomerulares) mantêm sua morfologia normal." },
+            { question: "A Cistatina C é filtrada livremente pelos glomérulos e, em seguida, secretada ativamente para a urina pelos túbulos.", answer: false, rationale: "Falso. A Cistatina C é filtrada livremente, mas é quase que totalmente reabsorvida e metabolizada nos túbulos proximais, não sendo excretada na urina em condições normais." },
+            { question: "A combinação de vários biomarcadores (como NGAL, KIM-1 e IL-18) pode aumentar a sensibilidade para a detecção precoce de Lesão Renal Aguda em comparação ao uso de um único marcador.", answer: true, rationale: "Verdadeiro. Os estudos sugerem que painéis com múltiplos marcadores podem melhorar o desempenho diagnóstico, pois cada um reflete diferentes aspectos da lesão renal." },
+            { question: "No hipotireoidismo primário, os níveis de TSH estão baixos e os de T4 livre estão elevados.", answer: false, rationale: "Falso. No hipotireoidismo primário, a tireoide não produz hormônio suficiente (T4 livre baixo), então a hipófise aumenta a produção de TSH para tentar estimular a glândula, resultando em TSH elevado." },
+            { question: "A azotemia pré-renal refere-se ao acúmulo de escórias nitrogenadas devido a uma lesão no próprio parênquima renal.", answer: false, rationale: "Falso. A azotemia pré-renal ocorre devido à diminuição do fluxo sanguíneo para os rins, sem dano estrutural inicial ao parênquima." },
+            // Bloco 6
+            { question: "No hipotireoidismo subclínico, os níveis de TSH estão elevados, mas o T4 livre ainda se encontra dentro da normalidade.", answer: true, rationale: "Verdadeiro. Esta é a definição da primeira fase do hipotireoidismo, onde o eixo hipotálamo-hipofisário compensa a falha inicial da tireoide aumentando o TSH." },
+            { question: "O Teste de Tolerância à Glicose (TTGO) envolve a medição da glicemia após uma sobrecarga de 75g de glicose.", answer: true, rationale: "Verdadeiro. O TTGO avalia a capacidade do corpo de metabolizar uma carga de glicose, sendo um teste chave para o diagnóstico de diabetes." },
+            { question: "A Alça de Henle é a principal responsável pelo controle da osmolaridade urinária.", answer: true, rationale: "Verdadeiro. A estrutura e função da Alça de Henle criam um gradiente de concentração no interstício medular, permitindo a concentração ou diluição da urina." },
+            { question: "As 'escórias nitrogenadas' ou 'compostos azotêmicos', como ureia e creatinina, derivam principalmente do metabolismo de carboidratos.", answer: false, rationale: "Falso. Elas derivam do metabolismo de proteínas, pois a quebra dos aminoácidos libera o nitrogênio que forma esses compostos." },
+            { question: "Níveis reduzidos de ureia podem ser encontrados em pacientes com doenças hepáticas graves ou desnutrição, mesmo com função renal normal.", answer: true, rationale: "Verdadeiro. Como a ureia é produzida no fígado a partir de proteínas, tanto a falha hepática quanto a baixa ingestão proteica podem diminuir seus níveis." },
+            { question: "A Doença Renal em Fase Terminal é definida quando a TFG cai para menos de 15% do normal.", answer: true, rationale: "Verdadeiro. Este é o estágio final da DRC, onde a função renal é residual e o paciente geralmente necessita de terapia renal substitutiva." },
+            { question: "No caso clínico apresentado, o paciente tinha uma hemoglobina de 11,4 g/dL, o que é considerado normal para um homem adulto.", answer: false, rationale: "Falso. O valor de referência para hemoglobina em homens adultos é geralmente acima de 12,0 a 13,0 g/dL. O valor de 11,4 g/dL indica anemia." },
+            { question: "A ureia do paciente no caso clínico estava em 116,0 mg/dL, valor bem acima da faixa de referência (15,0 a 40,0 mg/dL).", answer: true, rationale: "Verdadeiro. Este valor está quase três vezes acima do limite superior, indicando uma severa retenção de escórias nitrogenadas." },
+            { question: "A Taxa de Filtração Glomerular (TFG) do paciente no caso clínico era de 19 mL/min/1.73m², indicando uma função renal gravemente reduzida.", answer: true, rationale: "Verdadeiro. Uma TFG normal é acima de 90 mL/min/1.73m². O valor de 19 indica DRC estágio 4, próximo ao estágio terminal." },
+            { question: "No exame de urina do caso clínico, a densidade de 1.025 está dentro do valor de referência, indicando que o rim ainda consegue concentrar a urina.", answer: true, rationale: "Verdadeiro. O valor de referência é de 1015 a 1025. Uma densidade alta, apesar da insuficiência renal, indica que os néfrons remanescentes estão funcionando com máxima capacidade de concentração." },
+            // Bloco 7
+            { question: "A proteinúria do paciente no caso clínico foi de 547,40 mg/24 horas, classificando-se como macroalbuminúria/proteinúria.", answer: true, rationale: "Verdadeiro. Valores de excreção de proteína acima de 300 mg/24h são classificados como proteinúria ou macroalbuminúria." },
+            { question: "A maioria dos métodos laboratoriais para dosagem de ureia utiliza a enzima creatinase.", answer: false, rationale: "Falso. A grande maioria dos métodos utiliza a enzima urease, que degrada a ureia em íons amônio para quantificação." },
+            { question: "O cozimento da carne pode converter a creatina presente nela em creatinina, elevando temporariamente os níveis séricos de creatinina após a ingestão.", answer: true, rationale: "Verdadeiro. O consumo de carne, especialmente cozida, é um fator que pode influenciar os níveis de creatinina sérica, independentemente da função renal." },
+            { question: "A equação de Cockcroft-Gault foi desenvolvida após a padronização dos ensaios de creatinina.", answer: false, rationale: "Falso. A equação CG foi desenvolvida antes da padronização e não foi revisada para uso com os ensaios mais modernos, o que é uma de suas limitações." },
+            { question: "A proteína de Tamm-Horsfall é o principal componente dos cilindros urinários e uma das principais proteínas na urina de indivíduos saudáveis.", answer: true, rationale: "Verdadeiro. Juntamente com a albumina, é uma das proteínas mais abundantes na urina normal e forma a matriz dos cilindros." },
+            { question: "Urina muito alcalina pode levar a um resultado falsamente positivo para proteínas nas fitas reagentes.", answer: true, rationale: "Verdadeiro. Um pH urinário muito elevado é uma das causas de interferência que pode gerar resultados falsamente positivos no teste de proteinúria por fita." },
+            { question: "Hipertensão e pré-eclâmpsia são condições em que o acompanhamento da albuminúria não é clinicamente relevante.", answer: false, rationale: "Falso. Pelo contrário, a determinação da albuminúria é crucial no acompanhamento dessas condições, pois é um marcador de lesão endotelial e risco." },
+            { question: "A cromatografia líquida de alta performance (HPLC) é o método mais preciso para medir a albuminúria, mas seu uso é limitado pelo alto custo e complexidade.", answer: true, rationale: "Verdadeiro. O HPLC é considerado um método de referência para a dosagem de albumina, superando as limitações dos métodos imunológicos como nefelometria." },
+            { question: "Hemácias em forma de 'rosquinha' (anulócitos) ou com bolhas (acantócitos) são consideradas as mudanças mais características de eritrócitos dismórficos de origem glomerular.", answer: true, rationale: "Verdadeiro. Essas formas específicas são altamente sugestivas de que as hemácias passaram pela membrana basal glomerular danificada." },
+            { question: "O principal papel fisiológico do NGAL é induzir a apoptose (morte celular) das células tubulares renais.", answer: false, rationale: "Falso. Admite-se que o papel do NGAL seja protetor, reduzindo a apoptose e aumentando a proliferação das células tubulares para reparar a lesão." },
+            // Bloco 8
+            { question: "A dosagem de NGAL na urina reflete com mais fidedignidade a produção renal desta proteína em comparação com a dosagem no plasma.", answer: true, rationale: "Verdadeiro. O NGAL plasmático pode vir de outros órgãos, enquanto o NGAL urinário é mais específico para a produção e lesão renal." },
+            { question: "Os níveis séricos de Cistatina C são significativamente maiores em homens do que em mulheres devido à diferença de massa muscular.", answer: false, rationale: "Falso. A produção de Cistatina C é constante em todas as células nucleadas, por isso não há variação significativa entre os sexos, diferente da creatinina." },
+            { question: "A Cistatina C é considerada superior à creatinina para detectar disfunções renais subclínicas ou leves.", answer: true, rationale: "Verdadeiro. Diversos estudos mostram que a Cistatina C se eleva mais precocemente que a creatinina, permitindo a detecção de pequenas quedas na TFG." },
+            { question: "A expressão de KIM-1 (Molécula-1 de lesão renal) correlaciona-se com o dano renal em diversas doenças, como nefropatia diabética e rejeição a enxertos.", answer: true, rationale: "Verdadeiro. KIM-1 é um marcador de dano tubular presente não só na LRA, mas também em várias doenças renais crônicas." },
+            { question: "A LRA intrínseca (ou renal) é causada por uma lesão no próprio parênquima renal.", answer: true, rationale: "Verdadeiro. Esta é a definição da LRA intrínseca, que pode ser causada por necrose tubular aguda, nefrites, entre outras lesões diretas no rim." },
+            { question: "Apenas a presença de albuminúria >30 mg/dia, mesmo com TFG normal, por mais de 3 meses, já é suficiente para diagnosticar Doença Renal Crônica (DRC).", answer: true, rationale: "Verdadeiro. O diagnóstico de DRC pode ser feito pela presença de albuminúria OU pela TFG <60 mL/min/1.73m², persistentes por no mínimo 3 meses." },
+            { question: "O túbulo contorcido distal (TCD) é o principal local de eliminação de potássio e hidrogênio na urina.", answer: true, rationale: "Verdadeiro. O TCD desempenha um papel crucial no ajuste fino do equilíbrio eletrolítico e ácido-básico, secretando K+ e H+ para a urina." },
+            { question: "O filtrado glomerular inicial, antes de passar pelo sistema tubular, tem um volume diário aproximado de 140 litros.", answer: true, rationale: "Verdadeiro. Os rins filtram um volume enorme de plasma por dia (cerca de 140-180L), mas a maior parte é reabsorvida, resultando em apenas 1-2L de urina." },
+            { question: "A hematúria, que é a presença de sangue na urina, não foi relatada no caso clínico apresentado.", answer: true, rationale: "Verdadeiro. O histórico do paciente negava hematúria, e o exame de parcial de urina mostrou hemácias dentro do valor de referência (4/campo), não configurando hematúria." },
+            { question: "A uretra é o órgão que conduz a urina do rim até a bexiga.", answer: false, rationale: "Falso. O órgão que conduz a urina do rim até a bexiga é o ureter. A uretra conduz a urina da bexiga para fora do corpo." }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+
+        // Elementos do DOM
+        const questionEl = document.getElementById('question');
+        const questionCounterEl = document.getElementById('question-counter');
+        const progressBarEl = document.getElementById('progress-bar');
+        const feedbackEl = document.getElementById('feedback');
+        const feedbackTextEl = document.getElementById('feedback-text');
+        const rationaleEl = document.getElementById('rationale');
+        const nextBtn = document.getElementById('next-btn');
+        const scoreContainer = document.getElementById('score-container');
+        const questionArea = document.getElementById('question-area');
+        const finalScoreEl = document.getElementById('final-score');
+        const restartBtn = document.getElementById('restart-btn');
+        const answerButtons = document.querySelectorAll('#options .btn');
+
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            scoreContainer.classList.add('hidden');
+            questionArea.classList.remove('hidden');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            if (currentQuestionIndex < questions.length) {
+                resetState();
+                const currentQuestion = questions[currentQuestionIndex];
+                questionEl.textContent = currentQuestion.question;
+                questionCounterEl.textContent = `Questão ${currentQuestionIndex + 1} de ${questions.length}`;
+                progressBarEl.style.width = `${((currentQuestionIndex) / questions.length) * 100}%`;
+            } else {
+                showScore();
+            }
+        }
+
+        function resetState() {
+            feedbackEl.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+            answerButtons.forEach(button => {
+                button.disabled = false;
+            });
+        }
+
+        function selectAnswer(event) {
+            const selectedButton = event.target;
+            const userAnswer = selectedButton.dataset.answer === 'true';
+            const currentQuestion = questions[currentQuestionIndex];
+
+            answerButtons.forEach(button => {
+                button.disabled = true;
+            });
+
+            if (userAnswer === currentQuestion.answer) {
+                score++;
+                feedbackEl.className = 'correct';
+                feedbackTextEl.textContent = "Correto!";
+            } else {
+                feedbackEl.className = 'incorrect';
+                feedbackTextEl.textContent = "Incorreto!";
+            }
+
+            rationaleEl.textContent = currentQuestion.rationale;
+            feedbackEl.classList.remove('hidden');
+            nextBtn.classList.remove('hidden');
+            
+            updateProgressBar();
+        }
+        
+        function updateProgressBar() {
+            progressBarEl.style.width = `${((currentQuestionIndex + 1) / questions.length) * 100}%`;
+        }
+
+        function showScore() {
+            questionArea.classList.add('hidden');
+            scoreContainer.classList.remove('hidden');
+            finalScoreEl.textContent = `${score} / ${questions.length}`;
+        }
+
+        function handleNextQuestion() {
+            currentQuestionIndex++;
+            loadQuestion();
+        }
+        
+        // Event Listeners
+        answerButtons.forEach(button => {
+            button.addEventListener('click', selectAnswer);
+        });
+
+        nextBtn.addEventListener('click', handleNextQuestion);
+        restartBtn.addEventListener('click', startQuiz);
+
+        // Atrasamos o início em 50ms para garantir compatibilidade máxima com iOS/Safari,
+        // que às vezes precisa de um tempo extra para renderizar a página antes de manipular os elementos.
+        setTimeout(startQuiz, 50);
+
+    </script>
+</body>
+</html>
